@@ -115,6 +115,11 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				emailVerified: false,
 				emailVerifyCode: null,
 			});
+			// 先失效缓存，否则下面的 pack 会返回旧的邮箱信息
+			await this.internalEventService.emit('updateUserProfile', {
+				userId: me.id,
+				keys: ['email', 'emailVerified', 'emailVerifyCode'],
+			});
 
 			const iObj = await this.userEntityService.pack(me, me, {
 				schema: 'MeDetailed',
@@ -130,6 +135,11 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				await this.userProfilesRepository.update(me.id, {
 					emailVerifyCode: code,
 				});
+				// 验证码刚写入，同样先失效缓存再继续
+				await this.internalEventService.emit('updateUserProfile', {
+					userId: me.id,
+					keys: ['emailVerifyCode'],
+				});
 
 				const link = `${this.config.url}/verify-email/${code}`;
 
@@ -138,7 +148,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					`To verify email, please click this link: ${link}`));
 			}
 
-			await this.internalEventService.emit('updateUserProfile', { userId: me.id, keys: ['email', 'emailVerified', 'emailVerifyCode'] });
 			return iObj;
 		});
 	}

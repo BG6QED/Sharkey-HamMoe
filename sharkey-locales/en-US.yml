@@ -790,3 +790,6 @@ removeNoteFromAntennaConfirm: "Remove this note from the antenna \"{name}\""
 _search:
   postFrom: "Date posted from"
   postTo: "Date posted to"
+
+groupRenotes: "Group renotes"
+groupRenotesDescription: "Merge repeated renotes within the 100 most recently encountered boosted posts and show their users’ avatars."

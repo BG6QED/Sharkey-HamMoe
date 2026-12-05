@@ -13866,6 +13866,14 @@ export interface Locale extends ILocale {
      */
     "removeNoteFromAntennaConfirm": ParameterizedString<"name">;
     /**
+     * Group renotes
+     */
+    "groupRenotes": string;
+    /**
+     * Merge repeated renotes within the 100 most recently encountered boosted posts and show their users’ avatars.
+     */
+    "groupRenotesDescription": string;
+    /**
      * Sharkey HamMoe Edition adds additional keyword syntax to the antenna settings.
      * That means, the special keyword `domain:example.com` will match all posts from `example.com`. This keyword can also be used in OR syntax.
      * Specifically, you must use `domain:here` to match posts in this instance.

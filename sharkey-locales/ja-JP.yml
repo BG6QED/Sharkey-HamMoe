@@ -410,3 +410,6 @@ removeNoteFromAntennaConfirm: "「{name}」のアンテナからこのノート�
 _search:
   postFrom: "投稿日時（開始）"
   postTo: "投稿日時（終了）"
+
+groupRenotes: "リノートをまとめて表示"
+groupRenotesDescription: "直近100件のリノート対象の範囲内で同じノートのリノートをまとめ、リノートしたユーザーのアイコンを表示します。"

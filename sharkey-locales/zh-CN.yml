@@ -763,3 +763,6 @@ removeNoteFromAntennaConfirm: "要从天线「{name}」中移除此帖子吗？"
 _search:
   postFrom: "起始时间"
   postTo: "结束时间"
+
+groupRenotes: "合并显示转发"
+groupRenotesDescription: "在最近 100 个转发帖子的范围内合并同帖转发，直接显示转发者头像。"
