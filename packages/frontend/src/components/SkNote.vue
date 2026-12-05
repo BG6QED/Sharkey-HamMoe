@@ -24,7 +24,7 @@ Displays a note in the Sharkey style. Used to show the "main" note in a given co
 		<Mfm :text="getNoteSummary(appearNote.reply)" :plain="true" :nowrap="true" :author="appearNote.reply.user" :nyaize="'respect'" :class="$style.collapsedInReplyToText" @click="inReplyToCollapsed = false"/>
 	</div>
 	<div v-if="pinned" :class="$style.tip"><i class="ti ti-pin"></i> {{ i18n.ts.pinnedNote }}</div>
-	<SkRenoteUsers v-if="renotes && (renotes.length > 1 || (!isRenote && renotes.length > 0))" :renotes="renotes" :class="$style.groupedRenotes"/>
+	<SkRenoteUsers v-if="renotes && (renotes.length > 1 || (!isRenote && renotes.length > 0))" :renotes="renotes" threaded :class="$style.groupedRenotes"/>
 	<div v-else-if="isRenote" :class="$style.renote">
 		<div v-if="note.channel" :class="$style.colorBar" :style="{ background: note.channel.color }"></div>
 		<MkAvatar :class="$style.renoteAvatar" :user="note.user" link preview/>
