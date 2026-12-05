@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted, provide, useTemplateRef, TransitionGroup } from 'vue';
+import { computed, ref, watch, onUnmounted, provide, useTemplateRef, TransitionGroup } from 'vue';
 import * as Misskey from 'misskey-js';
 import type { BasicTimelineType } from '@/timelines.js';
 import type { Paging } from '@/components/MkPagination.vue';
@@ -83,7 +83,8 @@ type TimelineQueryType = {
 	visibility?: string,
 	listId?: string,
 	channelId?: string,
-	roleId?: string
+	roleId?: string,
+	untilDate?: number,
 };
 
 const pagingComponent = useTemplateRef('pagingComponent');
@@ -111,7 +112,7 @@ function prepend(note: Misskey.entities.Note) {
 
 let connection: Misskey.ChannelConnection | null = null;
 let connection2: Misskey.ChannelConnection | null = null;
-let paginationQuery: Paging | null = null;
+const paginationQuery = ref<Paging | null>(null);
 const noGap = !prefer.s.showGapBetweenNotesInTimeline;
 
 const stream = useStream();
@@ -193,7 +194,7 @@ function disconnectChannel() {
 	if (connection2) connection2.dispose();
 }
 
-function updatePaginationQuery() {
+function updatePaginationQuery(untilDate?: Date) {
 	let endpoint: keyof Misskey.Endpoints | null;
 	let query: TimelineQueryType | null;
 
@@ -271,14 +272,19 @@ function updatePaginationQuery() {
 		query = null;
 	}
 
+	if (untilDate && Number(untilDate)) {
+		query = query ?? {};
+		query.untilDate = Number(untilDate);
+	}
+
 	if (endpoint && query) {
-		paginationQuery = {
+		paginationQuery.value = {
 			endpoint: endpoint,
 			limit: 10,
 			params: query,
 		};
 	} else {
-		paginationQuery = null;
+		paginationQuery.value = null;
 	}
 }
 
@@ -321,9 +327,14 @@ function removeNote(noteId: string) {
 	pagingComponent.value?.removeItem(noteId);
 }
 
+function timetravel(date: Date) {
+	updatePaginationQuery(date);
+}
+
 defineExpose({
 	reloadTimeline,
 	removeNote,
+	timetravel,
 });
 </script>
 

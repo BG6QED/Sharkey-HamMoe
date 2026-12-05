@@ -153,6 +153,11 @@ export type MiNotification = {
 	createdAt: string;
 	noteId: MiNote['id'];
 } | {
+	type: 'reportAccepted';
+	id: string;
+	createdAt: string;
+	target: string | null;
+} | {
 	type: 'sharedAccessGranted';
 	id: string;
 	createdAt: string;

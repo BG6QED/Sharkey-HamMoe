@@ -14,6 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			@enter.prevent="search"
 		>
 			<template #prefix><i class="ti ti-search"></i></template>
+			<template #caption><Mfm :text="i18n.ts.stpvPgroongaSearchInstru"/></template>
 		</MkInput>
 		<MkFoldableSection expanded>
 			<template #header>{{ i18n.ts.options }}</template>

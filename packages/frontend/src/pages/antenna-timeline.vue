@@ -60,19 +60,16 @@ function top() {
 
 async function timetravel() {
 	const { canceled, result: date } = await os.inputDate({
-		title: i18n.ts.date,
+		title: i18n.ts.timeTravel,
+		text: i18n.ts.timeTravelDescription,
 	});
-	if (canceled) return;
+	if (canceled || date == null) return;
 
-	tlEl.value.timetravel(date);
+	tlEl.value?.timetravel(date);
 }
 
 function settings() {
 	router.push(`/my/antennas/${props.antennaId}`);
-}
-
-function focus() {
-	tlEl.value.focus();
 }
 
 watch(() => props.antennaId, async () => {

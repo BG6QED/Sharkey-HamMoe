@@ -241,20 +241,15 @@ function saveTlFilter(key: keyof typeof store.s.tl.filter, newValue: boolean) {
 	}
 }
 
-/*
 async function timetravel(): Promise<void> {
 	const { canceled, result: date } = await os.inputDate({
-		title: i18n.ts.date,
+		title: i18n.ts.timeTravel,
+		text: i18n.ts.timeTravelDescription,
 	});
-	if (canceled) return;
+	if (canceled || date == null) return;
 
-	tlComponent.value.timetravel(date);
+	tlComponent.value?.timetravel(date);
 }
-
-function focus(): void {
-	tlComponent.value.focus();
-}
- */
 
 function closeTutorial(): void {
 	if (!isBasicTimeline(src.value)) return;
@@ -314,6 +309,15 @@ const headerActions = computed(() => {
 					text: i18n.ts.fileAttachedOnly,
 					ref: onlyFiles,
 					disabled: isBasicTimeline(src.value) && hasWithReplies(src.value) ? withReplies : false,
+				}, {
+					type: 'divider',
+				}, {
+					type: 'button',
+					text: i18n.ts.timeTravel,
+					icon: 'ti ti-calendar-time',
+					action: () => {
+						timetravel();
+					},
 				});
 
 				os.popupMenu(menuItems, ev.currentTarget ?? ev.target);

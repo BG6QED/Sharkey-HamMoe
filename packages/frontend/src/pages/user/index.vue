@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-if="user">
 		<XHome v-if="tab === 'home'" :user="user" @unfoldFiles="() => { tab = 'files'; }"/>
 		<div v-else-if="tab === 'notes'" class="_spacer" style="--MI_SPACER-w: 800px;">
-			<XTimeline :user="user"/>
+			<XTimeline ref="timelineEl" :user="user"/>
 		</div>
 		<XFiles v-else-if="tab === 'files'" :user="user"/>
 		<XActivity v-else-if="tab === 'activity'" :user="user"/>
@@ -66,6 +66,7 @@ const tab = ref(props.page);
 
 const user = ref<null | Misskey.entities.UserDetailed>(CTX_USER);
 const error = ref<any>(null);
+const timelineEl = ref<{ timetravel: () => Promise<void> } | null>(null);
 
 const muteOverrides = useMuteOverrides();
 
@@ -107,7 +108,13 @@ watch(() => props.acct, fetchUser, {
 	immediate: true,
 });
 
-const headerActions = computed(() => []);
+const headerActions = computed(() => tab.value === 'notes' ? [{
+	icon: 'ti ti-calendar-time',
+	text: i18n.ts.timeTravel,
+	handler: () => {
+		timelineEl.value?.timetravel();
+	},
+}] : []);
 
 const headerTabs = computed(() => user.value ? [{
 	key: 'home',

@@ -202,6 +202,9 @@ export class NotificationEntityService implements OnModuleInit {
 				header: notification.customHeader,
 				icon: notification.customIcon,
 			} : {}),
+			...(notification.type === 'reportAccepted' ? {
+				target: notification.target,
+			} : {}),
 			...(notification.type === 'sharedAccessGranted' ? {
 				permCount: notification.permCount,
 				rank: notification.rank,

@@ -32,6 +32,7 @@ import * as Misskey from 'misskey-js';
 import MkNotes from '@/components/MkNotes.vue';
 import MkTab from '@/components/MkTab.vue';
 import { i18n } from '@/i18n.js';
+import * as os from '@/os.js';
 import DynamicNote from '@/components/DynamicNote.vue';
 
 const props = defineProps<{
@@ -39,6 +40,8 @@ const props = defineProps<{
 }>();
 
 const tab = ref<string | null>('all');
+
+const timetraveled = ref<Date>();
 
 const pagination = computed(() => tab.value === 'featured' ? {
 	endpoint: 'users/featured-notes' as const,
@@ -55,8 +58,20 @@ const pagination = computed(() => tab.value === 'featured' ? {
 		withReplies: tab.value === 'all',
 		withChannelNotes: tab.value === 'all',
 		withFiles: tab.value === 'files',
+		untilDate: timetraveled.value ? Number(timetraveled.value) : undefined,
 	},
 });
+
+async function timetravel(): Promise<void> {
+	const { canceled, result: date } = await os.inputDate({
+		title: i18n.ts.timeTravel,
+		text: i18n.ts.timeTravelDescription,
+	});
+	if (canceled || date == null) return;
+	timetraveled.value = date;
+}
+
+defineExpose({ timetravel });
 </script>
 
 <style lang="scss" module>
