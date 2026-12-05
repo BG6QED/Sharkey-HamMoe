@@ -255,6 +255,7 @@ _achievements:
       title: "Sharkey 初学者课程 结业证书"
 _role:
   _options:
+    canFetchLBMetadata: "是否可获取更完整的 ListenBrainz 元数据"
     btlAvailable: "是否可查看精选 (bubble) 时间线"
     canImportNotes: "是否可导入帖子"
     canUpdateBioMedia: "允许更新头像和横幅"
@@ -312,6 +313,7 @@ _widgets:
 _poll:
   multiple: "多选"
 _profile:
+  listeningTo: "正在收听…"
   updateAvatar: "上传头像"
   removeAvatar: "移除头像"
   updateBanner: "更新横幅"
@@ -766,3 +768,27 @@ _search:
 
 groupRenotes: "合并显示转发"
 groupRenotesDescription: "在最近 100 个转发帖子的范围内合并同帖转发，直接显示转发者头像。"
+
+# --- HamMoe: 补齐上游新增键的简体中文 ---
+_ago:
+  never: "从未"
+  now: "刚刚"
+_timeIn:
+  never: "永不"
+  now: "现在"
+accountMigrationPending: "账号迁移待处理"
+carefulBot: "来自机器人的关注请求需要审批"
+deletedAt: "删除时间"
+lastFetchedAt: "最近抓取时间"
+lastFetchedFeaturedAt: "最近抓取精选时间"
+lastFetchedOutboxAt: "最近抓取收件箱时间"
+listenbrainzIntegration: "ListenBrainz 集成"
+listenbrainzUserToken: "ListenBrainz 用户令牌"
+listenbrainzUserTokenDescription: "填写用户令牌后，Sharkey 可以直接向 ListenBrainz 查询曲目信息，封面和链接会更准确。"
+loginDates: "登录记录"
+never: "永不"
+restartDeletion: "重新开始删除账号"
+restartDeletionConfirm: "确定要重新开始这个账号的删除流程吗？"
+restartDeletionDescription: "上次尝试删除账号的时间是 {date}。如果删除失败或没有完成，可以点击这个按钮重新开始。"
+root: "Root"
+userDeleted: "该用户已被删除。"

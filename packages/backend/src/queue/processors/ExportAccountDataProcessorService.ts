@@ -22,6 +22,7 @@ import { Packed } from '@/misc/json-schema.js';
 import { UtilityService } from '@/core/UtilityService.js';
 import { DownloadService } from '@/core/DownloadService.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { TimeService } from '@/global/TimeService.js';
 import { CacheService } from '@/core/CacheService.js';
 import { renderInlineError } from '@/misc/render-inline-error.js';
@@ -749,11 +750,9 @@ export class ExportAccountDataProcessorService {
 				cleanup();
 				archiveCleanup();
 				if (profile.email) {
-					await this.emailService.sendEmail(profile.email,
-						'Your data archive is ready',
-						`Click the following link to download the archive: ${driveFile.url}<br/>It is also available in your drive.`,
-						`Click the following link to download the archive: ${driveFile.url}\r\n\r\nIt is also available in your drive.`,
-					);
+					const lang = resolveEmailLanguage(profile.lang);
+					const mail = renderEmail('exportReady', lang, { url: driveFile.url });
+					await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 				}
 				resolve();
 			});

@@ -20,6 +20,7 @@ import { CacheService } from '@/core/CacheService.js';
 import { bindThis } from '@/decorators.js';
 import { HttpRequestService } from '@/core/HttpRequestService.js';
 import { escapeHtml } from '@/misc/escape-html.js';
+import { emailSettingsLinkLabel, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { InternalEventService } from '@/global/InternalEventService.js';
 
 @Injectable()
@@ -46,11 +47,12 @@ export class EmailService {
 	}
 
 	@bindThis
-	public async sendEmail(to: string, subject: string, html: string, text: string, opts?: { announcementFor?: MiUserProfile } | undefined) {
+	public async sendEmail(to: string, subject: string, html: string, text: string, opts?: { announcementFor?: MiUserProfile; lang?: string | null } | undefined) {
 		if (!this.meta.enableEmail) return;
 
 		const iconUrl = `${this.config.url}/static-assets/mi-white.png`;
 		const emailSettingUrl = `${this.config.url}/settings/email`;
+		const emailSettingLabel = emailSettingsLinkLabel(resolveEmailLanguage(opts?.lang));
 
 		const enableAuth = this.meta.smtpUser != null && this.meta.smtpUser !== '';
 
@@ -141,7 +143,7 @@ export class EmailService {
 				<div>${ sanitizedHtml }</div>
 			</article>
 			<footer>
-				<a href="${ escapeHtml(emailSettingUrl) }">${ 'Email setting' }</a>
+				<a href="${ escapeHtml(emailSettingUrl) }">${ escapeHtml(emailSettingLabel) }</a>
 			</footer>
 		</main>
 		<nav>

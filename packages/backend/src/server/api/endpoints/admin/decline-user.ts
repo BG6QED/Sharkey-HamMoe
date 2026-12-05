@@ -14,6 +14,7 @@ import { EmailService } from '@/core/EmailService.js';
 import { DeleteAccountService } from '@/core/DeleteAccountService.js';
 import { CacheService } from '@/core/CacheService.js';
 import { trackPromise } from '@/misc/promise-tracker.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { isIdentifiableError, errorCodes } from '@/misc/identifiable-error.js';
 import { ApiError } from '@/server/api/error.js';
 
@@ -89,9 +90,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (profile?.email) {
 				// TODO email should really be handled by a job so we can retry
-				trackPromise(this.emailService.sendEmail(profile.email, 'Account Declined',
-					'Your Account has been declined!',
-					'Your Account has been declined!'));
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('accountDeclined', lang);
+				trackPromise(this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang }));
 			}
 
 			try {

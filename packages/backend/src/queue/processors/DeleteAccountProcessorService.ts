@@ -14,6 +14,7 @@ import type { MiNote } from '@/models/Note.js';
 import type { MiNoteReaction } from '@/models/NoteReaction.js';
 import type { Queues, DbDeleteAccountJobData } from '@/queue/types.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { isLocalUser } from '@/models/User.js';
 import { bindThis } from '@/decorators.js';
 import { SearchService } from '@/core/SearchService.js';
@@ -478,9 +479,9 @@ export class DeleteAccountProcessorService {
 		{ // Send email notification
 			if (profile && profile.email && profile.emailVerified) {
 				try {
-					await this.emailService.sendEmail(profile.email, 'Account deleted',
-						'Your account has been deleted.',
-						'Your account has been deleted.');
+					const lang = resolveEmailLanguage(profile.lang);
+					const mail = renderEmail('accountDeleted', lang);
+					await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 				} catch (e) {
 					this.logger.warn('Failed to send account deletion message:', { e });
 				}

@@ -15,6 +15,7 @@ import { bindThis } from '@/decorators.js';
 import { trackPromise } from '@/misc/promise-tracker.js';
 import { CacheService } from '@/core/CacheService.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { NotificationService } from '@/core/NotificationService.js';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 
@@ -55,9 +56,9 @@ export class SigninService {
 
 			const profile = await this.cacheService.userProfileCache.fetch(user.id);
 			if (profile.email && profile.emailVerified) {
-				trackPromise(this.emailService.sendEmail(profile.email, 'New login / ログインがありました',
-					'There is a new login. If you do not recognize this login, update the security status of your account, including changing your password. / 新しいログインがありました。このログインに心当たりがない場合は、パスワードを変更するなど、アカウントのセキュリティ状態を更新してください。',
-					'There is a new login. If you do not recognize this login, update the security status of your account, including changing your password. / 新しいログインがありました。このログインに心当たりがない場合は、パスワードを変更するなど、アカウントのセキュリティ状態を更新してください。'));
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('signin', lang);
+				trackPromise(this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang }));
 			}
 		});
 

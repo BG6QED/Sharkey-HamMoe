@@ -14,6 +14,7 @@ import { EmailService } from '@/core/EmailService.js';
 import { CacheService } from '@/core/CacheService.js';
 import { InternalEventService } from '@/global/InternalEventService.js';
 import { trackPromise } from '@/misc/promise-tracker.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { errorCodes } from '@/misc/identifiable-error.js';
 import { ApiError } from '@/server/api/error.js';
 
@@ -83,9 +84,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (profile?.email) {
 				// TODO email should really be handled by a job so we can retry
-				trackPromise(this.emailService.sendEmail(profile.email, 'Account Approved',
-					'Your Account has been approved have fun socializing!',
-					'Your Account has been approved have fun socializing!'));
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('accountApproved', lang);
+				trackPromise(this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang }));
 			}
 
 			await this.usersRepository.update(user.id, { approved: true });

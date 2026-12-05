@@ -14,6 +14,7 @@ import { DI } from '@/di-symbols.js';
 import { EmailService } from '@/core/EmailService.js';
 import { L_CHARS, secureRndstr } from '@/misc/secure-rndstr.js';
 import { trackPromise } from '@/misc/promise-tracker.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 
 export const meta = {
 	tags: ['reset password'],
@@ -92,9 +93,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			const link = `${this.config.url}/reset-password/${token}`;
 
-			trackPromise(this.emailService.sendEmail(ps.email, 'Password reset requested',
-				`To reset password, please click this link:<br><a href="${link}">${link}</a>`,
-				`To reset password, please click this link: ${link}`));
+			const lang = resolveEmailLanguage(profile.lang);
+			const mail = renderEmail('passwordReset', lang, { link });
+			trackPromise(this.emailService.sendEmail(ps.email, mail.subject, mail.html, mail.text, { lang }));
 		});
 	}
 }

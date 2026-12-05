@@ -10,6 +10,7 @@ import { bindThis } from '@/decorators.js';
 import { MetaService } from '@/core/MetaService.js';
 import { RoleService } from '@/core/RoleService.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { MiMeta, MiUser, type UserProfilesRepository } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
 import { SystemWebhookService } from '@/core/SystemWebhookService.js';
@@ -37,48 +38,6 @@ export type ModeratorInactivityRemainingTime = {
 	asHours: number;
 	asDays: number;
 };
-
-function generateModeratorInactivityMail(remainingTime: ModeratorInactivityRemainingTime) {
-	const subject = 'Moderator Inactivity Warning';
-
-	const timeVariant = remainingTime.asDays === 0 ? `${remainingTime.asHours} hours` : `${remainingTime.asDays} days`;
-	const timeVariantJa = remainingTime.asDays === 0 ? `${remainingTime.asHours} 時間` : `${remainingTime.asDays} 日間`;
-	const message = [
-		'To Moderators,',
-		'',
-		`No moderator has been active for a period of time. After further ${timeVariant} of inactivity, the instance will switch to invitation only.`,
-		'If you do not wish that to happen, please log into Sharkey to update your last active date and time.',
-	];
-
-	const html = message.join('<br>');
-	const text = message.join('\n');
-
-	return {
-		subject,
-		html,
-		text,
-	};
-}
-
-function generateInvitationOnlyChangedMail() {
-	const subject = 'Switch to invitation only';
-
-	const message = [
-		'To Moderators,',
-		'',
-		`The instance has been switched to invitation only, because no moderator activity was detected for ${MODERATOR_INACTIVITY_LIMIT_DAYS} days.`,
-		'To change this, please log in and use the control panel.',
-	];
-
-	const html = message.join('<br>');
-	const text = message.join('\n');
-
-	return {
-		subject,
-		html,
-		text,
-	};
-}
 
 @Injectable()
 export class CheckModeratorsActivityProcessorService {
@@ -210,11 +169,12 @@ export class CheckModeratorsActivityProcessorService {
 			.findBy({ userId: In(moderators.map(it => it.id)) })
 			.then(it => new Map(it.map(it => [it.userId, it])));
 
-		const mail = generateModeratorInactivityMail(remainingTime);
 		for (const moderator of moderators) {
 			const profile = moderatorProfiles.get(moderator.id);
 			if (profile && profile.email && profile.emailVerified) {
-				await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text);
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('moderatorInactivityWarning', lang, { hours: remainingTime.asHours, days: remainingTime.asDays });
+				await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 			}
 		}
 
@@ -235,11 +195,13 @@ export class CheckModeratorsActivityProcessorService {
 			.findBy({ userId: In(moderators.map(it => it.id)) })
 			.then(it => new Map(it.map(it => [it.userId, it])));
 
-		const mail = generateInvitationOnlyChangedMail();
+		// 公告是所有用户共享的内容，按站点默认语言（中文）生成
+		const announcement = renderEmail('invitationOnlyChanged', resolveEmailLanguage(null), { limitDays: MODERATOR_INACTIVITY_LIMIT_DAYS });
+
 		for (const moderator of moderators) {
 			await this.announcementService.create({
-				title: mail.subject,
-				text: mail.text,
+				title: announcement.subject,
+				text: announcement.text,
 				forExistingUsers: true,
 				needConfirmationToRead: true,
 				userId: moderator.id,
@@ -247,7 +209,9 @@ export class CheckModeratorsActivityProcessorService {
 
 			const profile = moderatorProfiles.get(moderator.id);
 			if (profile && profile.email && profile.emailVerified) {
-				await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text);
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('invitationOnlyChanged', lang, { limitDays: MODERATOR_INACTIVITY_LIMIT_DAYS });
+				await this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 			}
 		}
 

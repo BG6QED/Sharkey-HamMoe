@@ -1400,6 +1400,7 @@ _emojiPalette:
   paletteForMain: "主调色板"
   paletteForReaction: "回应用调色板"
 _settings:
+  enableSyncThemesBetweenDevices: "在多台设备间同步已安装的主题"
   driveBanner: "可在此管理和设置网盘、确认使用量及配置上传文件的设置。"
   pluginBanner: "使用插件可以扩展客户端的功能。可以在此安装、单独管理插件。"
   notificationsBanner: "可在此设置从服务器接收的通知的种类和范围，以及推送通知的设置。"
@@ -3008,3 +3009,6 @@ _search:
   pleaseEnterServerHost: "请填写服务器主机名"
   pleaseSelectUser: "请选择用户"
   serverHostPlaceholder: "如：misskey.example.com"
+
+# --- HamMoe: 补齐上游新增键的简体中文 ---
+scrollToClose: "滚动到底部关闭"

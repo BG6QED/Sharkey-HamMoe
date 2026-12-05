@@ -15,6 +15,7 @@ import { GlobalEventService } from '@/core/GlobalEventService.js';
 import { InternalEventService } from '@/global/InternalEventService.js';
 import { L_CHARS, secureRndstr } from '@/misc/secure-rndstr.js';
 import { trackPromise } from '@/misc/promise-tracker.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { CacheService } from '@/core/CacheService.js';
 import { UserAuthService } from '@/core/UserAuthService.js';
 import { ApiError } from '../../error.js';
@@ -143,9 +144,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 				const link = `${this.config.url}/verify-email/${code}`;
 
-				trackPromise(this.emailService.sendEmail(ps.email, 'Email verification',
-					`To verify email, please click this link:<br><a href="${link}">${link}</a>`,
-					`To verify email, please click this link: ${link}`));
+				const lang = resolveEmailLanguage(profile.lang);
+				const mail = renderEmail('emailVerification', lang, { link });
+				trackPromise(this.emailService.sendEmail(ps.email, mail.subject, mail.html, mail.text, { lang }));
 			}
 
 			return iObj;

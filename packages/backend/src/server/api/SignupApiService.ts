@@ -13,6 +13,7 @@ import { IdService } from '@/core/IdService.js';
 import { SignupService } from '@/core/SignupService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage, resolveEmailLanguageFromHeader } from '@/misc/email-i18n.js';
 import { MiLocalUser } from '@/models/User.js';
 import { FastifyReplyError } from '@/misc/fastify-reply-error.js';
 import { bindThis } from '@/decorators.js';
@@ -242,9 +243,9 @@ export class SignupApiService {
 
 				const link = `${this.config.url}/signup-complete/${code}`;
 
-				this.emailService.sendEmail(emailAddress!, 'Signup',
-					`To complete signup, please click this link:<br><a href="${link}">${link}</a>`,
-					`To complete signup, please click this link: ${link}`);
+				const lang = resolveEmailLanguageFromHeader(request.headers['accept-language'] as string | undefined);
+				const mail = renderEmail('signupConfirm', lang, { link });
+				this.emailService.sendEmail(emailAddress!, mail.subject, mail.html, mail.text, { lang });
 
 				if (ticket) {
 					await this.registrationTicketsRepository.update(ticket.id, {
@@ -265,9 +266,9 @@ export class SignupApiService {
 			});
 
 			if (emailAddress) {
-				this.emailService.sendEmail(emailAddress, 'Approval pending',
-					'Congratulations! Your account is now pending approval. You will get notified when you have been accepted.',
-					'Congratulations! Your account is now pending approval. You will get notified when you have been accepted.');
+				const lang = resolveEmailLanguageFromHeader(request.headers['accept-language'] as string | undefined);
+				const mail = renderEmail('approvalPending', lang);
+				this.emailService.sendEmail(emailAddress, mail.subject, mail.html, mail.text, { lang });
 			}
 
 			if (ticket) {
@@ -288,9 +289,9 @@ export class SignupApiService {
 				const profile = await this.userProfilesRepository.findOneBy({ userId: moderator.id });
 
 				if (profile?.email) {
-					this.emailService.sendEmail(profile.email, 'New user awaiting approval',
-						`A new user called ${account.username} is awaiting approval with the following reason: "${reason}"`,
-						`A new user called ${account.username} is awaiting approval with the following reason: "${reason}"`);
+					const lang = resolveEmailLanguage(profile.lang);
+					const mail = renderEmail('moderatorNewUserAwaitingApproval', lang, { username: account.username, reason });
+					this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 				}
 			}
 
@@ -431,9 +432,9 @@ export class SignupApiService {
 
 			if (this.meta.approvalRequiredForSignup) {
 				if (pendingUser.email) {
-					this.emailService.sendEmail(pendingUser.email, 'Approval pending',
-						'Congratulations! Your account is now pending approval. You will get notified when you have been accepted.',
-						'Congratulations! Your account is now pending approval. You will get notified when you have been accepted.');
+					const lang = resolveEmailLanguageFromHeader(request.headers['accept-language'] as string | undefined);
+					const mail = renderEmail('approvalPending', lang);
+					this.emailService.sendEmail(pendingUser.email, mail.subject, mail.html, mail.text, { lang });
 				}
 
 				const moderators = await this.roleService.getModerators();
@@ -442,9 +443,9 @@ export class SignupApiService {
 					const profile = await this.userProfilesRepository.findOneBy({ userId: moderator.id });
 
 					if (profile?.email) {
-						this.emailService.sendEmail(profile.email, 'New user awaiting approval',
-							`A new user called ${pendingUser.username} is awaiting approval with the following reason: "${pendingUser.reason}"`,
-							`A new user called ${pendingUser.username} is awaiting approval with the following reason: "${pendingUser.reason}"`);
+						const lang = resolveEmailLanguage(profile.lang);
+						const mail = renderEmail('moderatorNewUserAwaitingApproval', lang, { username: pendingUser.username, reason: pendingUser.reason });
+						this.emailService.sendEmail(profile.email, mail.subject, mail.html, mail.text, { lang });
 					}
 				}
 

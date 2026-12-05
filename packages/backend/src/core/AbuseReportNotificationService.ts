@@ -16,6 +16,7 @@ import type {
 	MiUser,
 } from '@/models/_.js';
 import { EmailService } from '@/core/EmailService.js';
+import { renderEmail, resolveEmailLanguage } from '@/misc/email-i18n.js';
 import { RoleService } from '@/core/RoleService.js';
 import { RecipientMethod } from '@/models/AbuseReportNotificationRecipient.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
@@ -128,11 +129,15 @@ export class AbuseReportNotificationService implements OnModuleInit, OnApplicati
 			await Promise.all(
 				abuseReports.map(it => {
 					// TODO: 送信処理はJobQueue化したい
+					// 收件人只拿到了地址、没有 profile，按站点默认语言发送
+					const lang = resolveEmailLanguage(null);
+					const mail = renderEmail('newAbuseReport', lang, { body: sanitizeHtml(it.comment) });
 					return this.emailService.sendEmail(
 						mailAddress,
-						'New Abuse Report',
-						sanitizeHtml(it.comment),
-						sanitizeHtml(it.comment),
+						mail.subject,
+						mail.html,
+						mail.text,
+						{ lang },
 					);
 				}),
 			);
