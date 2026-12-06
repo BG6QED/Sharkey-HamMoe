@@ -5,7 +5,6 @@
 
 import * as crypto from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { load as cheerio } from 'cheerio/slim';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
 import type { MiUser } from '@/models/User.js';
@@ -21,6 +20,7 @@ import type { IObject, IObjectWithId } from './type.js';
 import type { Cheerio, CheerioAPI } from 'cheerio/slim';
 import type { AnyNode } from 'domhandler';
 import { StatusError } from '@/misc/status-error.js';
+import { parseUntrustedHtml } from '@/misc/parse-untrusted-html.js';
 
 type Request = {
 	url: string;
@@ -242,7 +242,7 @@ export class ApRequestService {
 			let alternate: Cheerio<AnyNode> | null;
 			try {
 				const html = await res.text();
-				const document = cheerio(html);
+				const document = parseUntrustedHtml(html);
 
 				// Search for any matching value in priority order:
 				// 1. Type=AP > Type=none > Type=anything

@@ -18,6 +18,7 @@ import { AppLockService } from '@/core/AppLockService.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
 import { NoteCreateService } from '@/core/NoteCreateService.js';
 import { NoteEditService } from '@/core/NoteEditService.js';
+import { NoteVisibilityService } from '@/core/NoteVisibilityService.js';
 import type Logger from '@/logger.js';
 import { IdService } from '@/core/IdService.js';
 import { PollService } from '@/core/PollService.js';
@@ -90,6 +91,7 @@ export class ApNoteService implements OnModuleInit {
 		private pollService: PollService,
 		private noteCreateService: NoteCreateService,
 		private noteEditService: NoteEditService,
+		private noteVisibilityService: NoteVisibilityService,
 		private apDbResolverService: ApDbResolverService,
 		private apLoggerService: ApLoggerService,
 		private readonly apUtilityService: ApUtilityService,
@@ -279,9 +281,17 @@ export class ApNoteService implements OnModuleInit {
 		// リプライ
 		const reply: MiNote | null = note.inReplyTo
 			? await this.resolveNote(note.inReplyTo, { resolver })
-				.then(x => {
+				.then(async x => {
 					if (x == null) {
 						this.logger.warn(`Specified inReplyTo "${note.inReplyTo}", but not found`);
+						throw new IdentifiableError('1ebf0a96-2769-4973-a6c2-3dcbad409dff', `failed to create note ${entryUri}: could not fetch inReplyTo ${note.inReplyTo}`, true);
+					}
+
+					// ローカルのリプライ先をactorが閲覧できない場合は存在しないものとして扱う
+					// (localOnlyのノートはリモートユーザーからは参照できない)
+					// リモートのノートの公開範囲は配送元サーバーが判断するため、ここではチェックしない
+					if (x.userHost === null && (x.localOnly || !(await this.noteVisibilityService.checkNoteVisibilityAsync(x, actor.id)).accessible)) {
+						this.logger.warn(`Specified inReplyTo "${note.inReplyTo}", but not visible to the actor`);
 						throw new IdentifiableError('1ebf0a96-2769-4973-a6c2-3dcbad409dff', `failed to create note ${entryUri}: could not fetch inReplyTo ${note.inReplyTo}`, true);
 					}
 
@@ -589,7 +599,9 @@ export class ApNoteService implements OnModuleInit {
 				...tag,
 				name: tag.name.replaceAll(':', ''),
 			}))
-			.filter(tag => isValidEmojiName(tag.name));
+			.filter(tag => isValidEmojiName(tag.name))
+			// http(s) 以外のスキーム (相対URLや data: など) の絵文字は受け付けない
+			.filter(tag => typeof tag.icon?.url === 'string' && checkHttps(tag.icon.url));
 
 		const emojiKeys = eomjiTags.map(tag => encodeEmojiKey({ name: tag.name, host }));
 		const existingEmojis = await this.customEmojiService.emojisByKeyCache.fetchMany(emojiKeys);
@@ -702,6 +714,12 @@ export class ApNoteService implements OnModuleInit {
 
 				if (quote == null) {
 					this.logger.warn(`Failed to resolve quote "${uri}" for note "${entryUri}": fetch failed`);
+					return false;
+				}
+
+				// ローカルの引用先がリモートユーザーから参照できない場合は存在しないものとして扱う
+				if (quote.userHost === null && quote.localOnly) {
+					this.logger.warn(`Failed to resolve quote "${uri}" for note "${entryUri}": local-only note is not visible to remote users`);
 					return false;
 				}
 

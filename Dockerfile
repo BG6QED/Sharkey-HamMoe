@@ -4,11 +4,11 @@ ARG NODE_VERSION=26-alpine3.24
 
 FROM node:${NODE_VERSION} as build
 
-RUN apk add git linux-headers alpine-sdk pixman pango cairo cairo-dev pango-dev pixman-dev
+RUN apk add --no-cache git linux-headers alpine-sdk pixman pango cairo cairo-dev pango-dev pixman-dev
 
 ENV PYTHONUNBUFFERED=1
-RUN apk add --update python3 && ln -sf python3 /usr/bin/python
-RUN apk add py3-pip py3-setuptools
+RUN apk add --no-cache --update python3 && ln -sf python3 /usr/bin/python
+RUN apk add --no-cache py3-pip py3-setuptools
 
 RUN npm install -g corepack@0.36.0
 RUN corepack enable
@@ -40,7 +40,7 @@ FROM node:${NODE_VERSION}
 ARG UID="991"
 ARG GID="991"
 
-RUN apk add ffmpeg tini jemalloc pixman pango cairo libpng librsvg font-noto font-noto-cjk font-noto-thai \
+RUN apk add --no-cache gcompat ffmpeg tini jemalloc pixman pango cairo libpng librsvg libuuid font-noto font-noto-cjk font-noto-thai \
   && npm install -g corepack@0.36.0 \
 	&& corepack enable \
 	&& addgroup -g "${GID}" sharkey \

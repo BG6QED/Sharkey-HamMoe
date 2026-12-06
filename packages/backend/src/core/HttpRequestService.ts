@@ -321,13 +321,14 @@ export class HttpRequestService {
 	}
 
 	@bindThis
-	public async getHtml(url: string, accept = 'text/html, */*', headers?: Record<string, string>, isLocalAddressAllowed = false, timeout = 5000): Promise<string> {
+	public async getHtml(url: string, accept = 'text/html, */*', headers?: Record<string, string>, isLocalAddressAllowed = false, timeout = 5000, size = 1024 * 1024): Promise<string> {
 		const res = await this.send(url, {
 			method: 'GET',
 			headers: Object.assign({
 				Accept: accept,
 			}, headers ?? {}),
 			timeout,
+			size,
 			isLocalAddressAllowed: isLocalAddressAllowed,
 		});
 

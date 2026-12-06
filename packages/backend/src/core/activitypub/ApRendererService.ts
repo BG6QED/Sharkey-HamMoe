@@ -12,6 +12,7 @@ import { Element, Text } from 'domhandler';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
 import type { MiPartialLocalUser, MiLocalUser, MiPartialRemoteUser, MiRemoteUser, MiUser, MiPartialUser } from '@/models/User.js';
+import { isRemoteUser } from '@/models/User.js';
 import type { IMentionedRemoteUsers, MiNote } from '@/models/Note.js';
 import type { MiBlocking } from '@/models/Blocking.js';
 import type { MiRelay } from '@/models/Relay.js';
@@ -466,7 +467,12 @@ export class ApRendererService {
 			to = [`${attributedTo}/followers`];
 			cc = mentions;
 		} else {
-			to = mentions;
+			// only send to the remote users that this DM is intended for
+			to = (await this.cacheService.findUsersById(note.visibleUserIds)).values()
+				.filter(isRemoteUser)
+				.map(x => x.uri)
+				.filter((uri): uri is string => uri != null)
+				.toArray();
 		}
 
 		const mentionedUsers = await this.cacheService.findUsersById(note.mentions);
@@ -778,14 +784,18 @@ export class ApRendererService {
 	public renderUpdate(object: IObject, user: { id: MiUser['id'] }): IUpdate {
 		// Deterministic activity IDs to allow de-duplication by remote instances
 		const updatedAt = object.updated ? new Date(object.updated).getTime() : this.timeService.now;
-		return {
+		const activity: IUpdate = {
 			id: `${this.config.url}/users/${user.id}#updates/${updatedAt}`,
 			actor: this.userEntityService.genLocalUserUri(user.id),
 			type: 'Update',
-			to: ['https://www.w3.org/ns/activitystreams#Public'],
-			object,
 			published: this.timeService.date.toISOString(),
+			object,
 		};
+
+		if (object.to) activity.to = object.to;
+		if (object.cc) activity.cc = object.cc;
+
+		return activity;
 	}
 
 	@bindThis

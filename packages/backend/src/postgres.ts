@@ -358,6 +358,15 @@ export function createPostgresDataSource(config: Config, globalLogger?: MisskeyL
 		}, dbLogger),
 		maxQueryExecutionTime: config.db.slowQueryThreshold,
 		entities: entities,
+		// TypeORM 1.0 doesn't like null/undefined in its high-level
+		// search/find methods; passing `null` is almost always a mistake,
+		// so we let it throw; `undefined` might actually mean "ignore
+		// this field" (we don't do that explicitly, but it might happen),
+		// so we tell it to ignore it
+		invalidWhereValuesBehavior: {
+			null: 'throw',
+			undefined: 'ignore',
+		},
 		// TODO only pass this when running migrations
 		migrations: ['../../migration/*.js'],
 	});

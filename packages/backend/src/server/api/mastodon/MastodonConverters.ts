@@ -149,12 +149,12 @@ export class MastodonConverters {
 			this.cacheService.userProfileCache.fetchMaybe(account.id),
 		]);
 		const emojis = await this.customEmojiService.populateEmojis(user.emojis, user.host ? user.host : this.config.host);
-		const emoji: Entity.Emoji[] = [];
+		const emoji: MastodonEntity.Emoji[] = [];
 		Object.entries(emojis).forEach(entry => {
 			const [key, value] = entry;
 			emoji.push({
 				shortcode: key,
-				static_url: value,
+				static_url: this.getStaticImageUrl(value),
 				url: value,
 				visible_in_picker: true,
 				category: undefined,
@@ -171,6 +171,11 @@ export class MastodonConverters {
 
 		const bioText = profile?.description && this.mfmService.toMastoApiHtml(mfm.parse(profile.description));
 
+		const avatarUrl = user.avatarUrl ?? `${this.config.url}/static-assets/avatar.png`;
+		const headerUrl = user.bannerUrl ?? `${this.config.url}/static-assets/transparent.png`;
+		const avatarStaticUrl = user.avatarUrl ? this.getStaticImageUrl(user.avatarUrl) : `${this.config.url}/static-assets/avatar.png`;
+		const headerStaticUrl = user.bannerUrl ? this.getStaticImageUrl(user.bannerUrl) : `${this.config.url}/static-assets/transparent.png`;
+
 		return await awaitAll({
 			id: account.id,
 			username: user.username,
@@ -185,10 +190,10 @@ export class MastodonConverters {
 			note: bioText ?? '',
 			url: user.uri ?? acctUrl,
 			uri: user.uri ?? acctUri,
-			avatar: user.avatarUrl ?? 'https://dev.joinsharkey.org/static-assets/avatar.png',
-			avatar_static: user.avatarUrl ?? 'https://dev.joinsharkey.org/static-assets/avatar.png',
-			header: user.bannerUrl ?? 'https://dev.joinsharkey.org/static-assets/transparent.png',
-			header_static: user.bannerUrl ?? 'https://dev.joinsharkey.org/static-assets/transparent.png',
+			avatar: avatarUrl,
+			avatar_static: avatarStaticUrl,
+			header: headerUrl,
+			header_static: headerStaticUrl,
 			emojis: emoji,
 			moved: null, //FIXME
 			fields: profile?.fields.map(p => this.encodeField(p)) ?? [],
@@ -267,12 +272,12 @@ export class MastodonConverters {
 		const mentionedRemoteUsers = JSON.parse(note.mentionedRemoteUsers);
 
 		const emojis = await this.customEmojiService.populateEmojis(note.emojis, noteUser.host ? noteUser.host : this.config.host);
-		const emoji: Entity.Emoji[] = [];
+		const emoji: MastodonEntity.Emoji[] = [];
 		Object.entries(emojis).forEach(entry => {
 			const [key, value] = entry;
 			emoji.push({
 				shortcode: key,
-				static_url: value,
+				static_url: this.getStaticImageUrl(value),
 				url: value,
 				visible_in_picker: true,
 				category: undefined,
@@ -349,7 +354,7 @@ export class MastodonConverters {
 			bookmarked: false, //FIXME
 			quote_id: isQuote ? status.reblog?.id : undefined,
 			quote: isQuote ? this.convertReblog(status.reblog, me) : null,
-			reactions: status.emoji_reactions,
+			reactions: status.emoji_reactions.map((reaction) => this.convertReaction(reaction)),
 		});
 	}
 
@@ -389,6 +394,54 @@ export class MastodonConverters {
 			redirect_uris: [app.callbackUrl],
 		};
 	}
+
+	private convertEmoji(emoji: Entity.Emoji): MastodonEntity.Emoji {
+		return {
+			...emoji,
+			static_url: this.getStaticImageUrl(emoji.url),
+		};
+	}
+
+	private convertReaction(reaction: Entity.Reaction): MastodonEntity.Reaction {
+		return {
+			...reaction,
+			static_url: reaction.url ? this.getStaticImageUrl(reaction.url) : reaction.static_url,
+		};
+	}
+
+	private convertAnnouncementReaction(reaction: Entity.AnnouncementReaction): MastodonEntity.AnnouncementReaction {
+		return {
+			...reaction,
+			static_url: reaction.url ? this.getStaticImageUrl(reaction.url) : null,
+		};
+	}
+
+	public convertAnnouncement(announcement: Entity.Announcement): MastodonEntity.Announcement {
+		return {
+			...announcement,
+			reactions: announcement.reactions.map((reaction) => this.convertAnnouncementReaction(reaction)),
+			emojis: announcement.emojis.map((emoji) => this.convertEmoji(emoji)),
+			updated_at: announcement.updated_at ?? announcement.published_at,
+		};
+	}
+
+	private getStaticImageUrl(baseUrl: string): string {
+		const u = baseUrl.startsWith('http') ? new URL(baseUrl) : new URL(baseUrl, this.config.url);
+		if (u.href.startsWith(`${this.config.url}/emoji/`)) {
+			u.searchParams.set('static', '1');
+			return u.href;
+		}
+
+		if (u.href.startsWith(`${this.config.mediaProxy}/`)) {
+			u.searchParams.set('static', '1');
+			return u.href;
+		}
+
+		const newUrl = new URL(`${this.config.mediaProxy}/static.webp`);
+		newUrl.searchParams.set('url', u.href);
+		newUrl.searchParams.set('static', '1');
+		return newUrl.href;
+	}
 }
 
 function simpleConvert<T>(data: T): T {
@@ -407,13 +460,6 @@ function convertNotificationType(type: Entity.NotificationType): MastodonEntity.
 			return type as MastodonEntity.NotificationType;
 		default: return type;
 	}
-}
-
-export function convertAnnouncement(announcement: Entity.Announcement): MastodonEntity.Announcement {
-	return {
-		...announcement,
-		updated_at: announcement.updated_at ?? announcement.published_at,
-	};
 }
 
 export function convertAttachment(attachment: Entity.Attachment): MastodonEntity.Attachment {

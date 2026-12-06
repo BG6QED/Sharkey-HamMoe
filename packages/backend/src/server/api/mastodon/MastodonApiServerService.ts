@@ -19,7 +19,7 @@ import { ApiSearchMastodon } from '@/server/api/mastodon/endpoints/search.js';
 import { ApiError } from '@/server/api/error.js';
 import { ServerUtilityService } from '@/server/ServerUtilityService.js';
 import { parseTimelineArgs, TimelineArgs, toBoolean } from './argsUtils.js';
-import { convertAnnouncement, convertAttachment, MastodonConverters, convertRelationship } from './MastodonConverters.js';
+import { convertAttachment, MastodonConverters, convertRelationship } from './MastodonConverters.js';
 import type { Entity } from 'megalodon';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 
@@ -100,7 +100,7 @@ export class MastodonApiServerService {
 		fastify.get('/v1/announcements', async (_request, reply) => {
 			const client = this.clientService.getClient(_request);
 			const data = await client.getInstanceAnnouncements();
-			const response = data.data.map((announcement) => convertAnnouncement(announcement));
+			const response = data.data.map((announcement) => this.mastoConverters.convertAnnouncement(announcement));
 
 			return reply.send(response);
 		});

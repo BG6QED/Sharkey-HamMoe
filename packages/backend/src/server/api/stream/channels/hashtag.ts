@@ -11,6 +11,13 @@ import { bindThis } from '@/decorators.js';
 import type { JsonObject } from '@/misc/json-value.js';
 import { type Channel, NoteChannel, type MiChannelService } from '../channel.js';
 
+// タグのグループの最大数
+const MAX_TAG_GROUPS = 32;
+// 1つのタググループ内の最大タグ数
+const MAX_TAGS_PER_GROUP = 32;
+// タグの最大文字数
+const MAX_TAG_LENGTH = 128;
+
 class HashtagChannel extends NoteChannel {
 	public readonly chName = 'hashtag';
 	public static shouldShare = false;
@@ -28,10 +35,12 @@ class HashtagChannel extends NoteChannel {
 	@bindThis
 	public async init(params: JsonObject): Promise<boolean> {
 		if (!Array.isArray(params.q)) return false;
+		if (params.q.length < 1 || params.q.length > MAX_TAG_GROUPS) return false;
 		if (!params.q.every((x): x is string[] => (
 			Array.isArray(x) &&
 			x.length >= 1 &&
-			x.every(y => typeof y === 'string')
+			x.length <= MAX_TAGS_PER_GROUP &&
+			x.every(y => typeof y === 'string' && y.length >= 1 && Array.from(y).length <= MAX_TAG_LENGTH)
 		))) return false;
 		this.q = params.q;
 

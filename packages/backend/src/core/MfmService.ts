@@ -17,6 +17,7 @@ import { intersperse } from '@/misc/prelude/array.js';
 import { normalizeTag } from '@/misc/normalize-tag.js';
 import type { IMentionedRemoteUsers } from '@/models/Note.js';
 import { bindThis } from '@/decorators.js';
+import { assertUntrustedHtmlDepth, assertUntrustedHtmlLength } from '@/misc/parse-untrusted-html.js';
 
 const urlRegex = /^https?:\/\/[\w\/:%#@$&?!()\[\]~.,=+\-]+/;
 const urlRegexFull = /^https?:\/\/[\w\/:%#@$&?!()\[\]~.,=+\-]+$/;
@@ -39,7 +40,10 @@ export class MfmService {
 
 		const normalizedHashtagNames = hashtagNames == null ? undefined : new Set<string>(hashtagNames.map(x => normalizeTag(x)));
 
+		// 外部由来の HTML を再帰的に走査するため、長さと深さの上限を先に検査する
+		assertUntrustedHtmlLength(html);
 		const dom = htmlparser2.parseDocument(html);
+		assertUntrustedHtmlDepth(dom);
 
 		let text = '';
 

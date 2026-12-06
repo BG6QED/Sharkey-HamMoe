@@ -320,3 +320,9 @@ export type IMentionedRemoteUsers = {
 export function hasText(note: MiNote): note is MiNote & { text: string } {
 	return note.text != null;
 }
+
+export function shouldUserBeToldAboutNote(userId: MiUser['id'], note: MiNote): boolean {
+	if (note.visibility !== 'specified') return true;
+	if (note.visibleUserIds.some(id => id === userId)) return true;
+	return false;
+}
