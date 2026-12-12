@@ -155,7 +155,7 @@ export class CustomEmojiService {
 		// Add to cache
 		const emoji = await this.emojisByIdCache.fetch(data.id);
 		const emojiKey = encodeEmojiKey({ name: emoji.name, host: emoji.host });
-		this.emojisByIdCache.add(emojiKey, emoji); // This is a new entity, so we can use add() which does not emit sync events.
+		this.emojisByKeyCache.add(emojiKey, emoji); // This is a new entity, so we can use add() which does not emit sync events.
 
 		if (emoji.host == null) {
 			// Add to clients
@@ -277,7 +277,7 @@ export class CustomEmojiService {
 			// Any note using this file ID is a reference.
 			this.notesRepository
 				.createQueryBuilder('note')
-				.where(':fileId <@ note.fileIds', { fileId: file.id })
+				.where('note.fileIds @> ARRAY[:fileId]::varchar[]', { fileId: file.id })
 				.getExists(),
 			// Any *other* emoji using this file URL is a reference.
 			this.emojisRepository.existsBy({

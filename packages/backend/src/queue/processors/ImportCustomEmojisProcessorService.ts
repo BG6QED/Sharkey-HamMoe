@@ -116,9 +116,15 @@ export class ImportCustomEmojisProcessorService {
 				}
 				const emojiPath = outputPath + '/' + record.fileName;
 
-				const existing = await this.customEmojiService.emojisByIdCache.fetchMaybe(nameNfc);
+				const existing = await this.customEmojiService.emojisByKeyCache.fetchMaybe(nameNfc);
 				if (existing) {
-					await this.customEmojiService.delete(existing.id, job.data.user);
+					// 删除失败不能中断整个导入任务，否则会「旧表情已删、新的一个没建」
+					try {
+						await this.customEmojiService.delete(existing.id, job.data.user);
+					} catch (e) {
+						this.logger.error(`couldn't remove existing emoji ${nameNfc}: ${renderInlineError(e)}`);
+						continue;
+					}
 				}
 
 				try {
