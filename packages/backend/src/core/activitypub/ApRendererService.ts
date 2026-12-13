@@ -793,6 +793,9 @@ export class ApRendererService {
 		};
 
 		if (object.to) activity.to = object.to;
+		// actor の Update は object (IActorWithId) が to を持たないため、Public を既定にする
+		// (to の無い Update は受け取り側で無視されたり、検証で落とされたりする)
+		if (activity.to == null) activity.to = ['https://www.w3.org/ns/activitystreams#Public'];
 		if (object.cc) activity.cc = object.cc;
 
 		return activity;
