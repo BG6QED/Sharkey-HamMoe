@@ -35,3 +35,16 @@ export function char2tossfaceFilePath(char: string): string {
 	const fileName = codes.join('-');
 	return `${tossfaceSvgBase}/${fileName}.svg`;
 }
+
+// パストラバーサルを受け付けないようにする
+const customEmojiImagePathRegex = /^\/emoji\/[\w+\-.@]+\.webp$/;
+
+/**
+ * 自サーバーの `/emoji/` エンドポイントを指すパスかどうかを判定する
+ *
+ * リモートを含む任意のURLがここに渡りうるため、`startsWith('/emoji/')` だけでは
+ * `/emoji/../../admin` のようなパスを通してしまう。
+ */
+export function isCustomEmojiImagePath(url: string): boolean {
+	return customEmojiImagePathRegex.test(url);
+}

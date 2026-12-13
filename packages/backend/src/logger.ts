@@ -39,6 +39,18 @@ const levelFuncs = {
 	debug: 'debug',
 } as const satisfies Record<Level, keyof Console>;
 
+/** タブ以外の制御文字をエスケープします。 */
+function escapeControlCharacters(message: string): string {
+	// eslint-disable-next-line no-control-regex
+	return message.replace(/[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029]/g, char => {
+		switch (char) {
+			case '\n': return '\\n';
+			case '\r': return '\\r';
+			default: return `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`;
+		}
+	});
+}
+
 export class Logger {
 	private context: Context;
 	private parentLogger: Logger | null = null;
@@ -92,12 +104,13 @@ export class Logger {
 			level === 'info' ? chalk.blue('INFO') :
 			null;
 		const contexts = [this.context].concat(subContexts).map(d => d.color ? chalk.rgb(...colors[d.color])(d.name) : chalk.white(d.name));
+		const escapedMessage = escapeControlCharacters(message);
 		const m =
-			level === 'error' ? chalk.red(message) :
-			level === 'warning' ? chalk.yellow(message) :
-			level === 'success' ? chalk.green(message) :
-			level === 'debug' ? chalk.gray(message) :
-			level === 'info' ? message :
+			level === 'error' ? chalk.red(escapedMessage) :
+			level === 'warning' ? chalk.yellow(escapedMessage) :
+			level === 'success' ? chalk.green(escapedMessage) :
+			level === 'debug' ? chalk.gray(escapedMessage) :
+			level === 'info' ? escapedMessage :
 			null;
 
 		let log = this.envService.options.hideWorkerId

@@ -10,6 +10,12 @@ export const USER_ACTIVE_THRESHOLD = 1000 * 60 * 60 * 24 * 3; // 3days
 
 export const PER_NOTE_REACTION_USER_PAIR_CACHE_MAX = 16;
 
+/** チャンネルにピン留めできるノートの最大数 */
+export const MAX_CHANNEL_PINNED_NOTES = 50;
+
+/** ユーザーがプロフィールに設定できる絵文字の最大数 */
+export const MAX_USER_EMOJIS = 128;
+
 export const FILE_TYPE_IMAGE = [
 	'image/png',
 	'image/gif',

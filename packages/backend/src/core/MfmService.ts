@@ -97,8 +97,8 @@ export class MfmService {
 
 						if (part.length === 2 && href) {
 							//#region ホスト名部分が省略されているので復元する
-							const acct = `${txt}@${(new URL(href)).hostname}`;
-							text += acct;
+							const hostname = URL.parse(href)?.hostname;
+							text += hostname ? `${txt}@${hostname}` : txt;
 							//#endregion
 						} else if (part.length === 3) {
 							text += txt;
@@ -198,7 +198,8 @@ export class MfmService {
 						if (child.tagName === 'rp') {
 							continue;
 						}
-						if (child.tagName === 'rt' && ruby.length > 0) {
+						// 要素を含むrtは、部分木の走査を避けるため通常のテキストとして扱う
+						if (child.tagName === 'rt' && ruby.length > 0 && !child.childNodes.some(n => n instanceof Element)) {
 							const rt = getText(child);
 							if (/\s|\[|\]/.test(rt)) {
 								// If any space is included in rt, it is treated as a normal text

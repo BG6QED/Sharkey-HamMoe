@@ -29,6 +29,7 @@ import { ApiError } from './error.js';
 import { ApiLoggerService } from './ApiLoggerService.js';
 import { AuthenticateService, AuthenticationError } from './AuthenticateService.js';
 import type { Readable } from 'node:stream';
+import type { MultipartFile } from '@fastify/multipart';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { IEndpointMeta, IEndpoint } from './endpoints.js';
 
@@ -37,6 +38,14 @@ const accessDenied = {
 	code: 'ACCESS_DENIED',
 	id: '56f35758-7dd5-468b-8439-5d6fb8ec9b8e',
 };
+
+// リクエストの大きさに起因するmultipartのエラー
+const MULTIPART_LIMIT_ERROR_CODES = new Set(['FST_PARTS_LIMIT', 'FST_FIELDS_LIMIT', 'FST_FILES_LIMIT']);
+
+function getMultipartErrorStatusCode(err: unknown): 400 | 413 {
+	const code = typeof err === 'object' && err != null && 'code' in err ? err.code : null;
+	return typeof code === 'string' && MULTIPART_LIMIT_ERROR_CODES.has(code) ? 413 : 400;
+}
 
 /**
  * multipartのpartを一時ファイルへ書き出す。
@@ -234,9 +243,15 @@ export class ApiCallService {
 		request: FastifyRequest<{ Body: Record<string, unknown>, Querystring: Record<string, unknown> }>,
 		reply: FastifyReply,
 	): Promise<void> {
-		const multipartData = await request.file().catch(() => {
-			/* Fastify throws if the remote didn't send multipart data. Return 400 below. */
-		});
+		let multipartData: MultipartFile | undefined;
+		try {
+			multipartData = await request.file();
+		} catch (err) {
+			// サイズ・個数の上限に達した場合は413、それ以外はクライアント起因なので400
+			reply.code(getMultipartErrorStatusCode(err));
+			reply.send();
+			return;
+		}
 		if (multipartData == null) {
 			reply.code(400);
 			reply.send();

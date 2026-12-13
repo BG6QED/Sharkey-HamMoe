@@ -49,7 +49,11 @@ import { InternalEventService } from '@/global/InternalEventService.js';
 import { CollapsedQueueService } from '@/core/CollapsedQueueService.js';
 import { deepEquals } from '@/misc/deep-equals.js';
 import { promiseMap } from '@/misc/promise-map.js';
-import { getApId, getApType, getNullableApId, isActor, isPost, isPropertyValue } from '../type.js';
+import { checkHttps } from '@/misc/check-https.js';
+import { sliceCodePoints, sliceCodeUnits } from '@/misc/slice-code-points.js';
+import { fieldNameSchema, fieldValueSchema } from '@/models/User.js';
+import { MAX_USER_EMOJIS } from '@/const.js';
+import { getApId, getApType, getNullableApId, isActor, isEmoji, isPost, isPropertyValue } from '../type.js';
 import { ApLoggerService } from '../ApLoggerService.js';
 import { extractApHashtags } from './tag.js';
 import type { OnModuleInit } from '@nestjs/common';
@@ -61,6 +65,8 @@ import type { ApImageService } from './ApImageService.js';
 import type { IActor, ICollection, IObject, IOrderedCollection } from '../type.js';
 
 const nameLength = 128;
+const MAX_REMOTE_PROFILE_FIELDS = 16;
+const MAX_REMOTE_PROFILE_FIELD_VALUE_HTML_LENGTH = 8192;
 
 type Field = Record<'name' | 'value', string>;
 
@@ -415,7 +421,7 @@ export class ApPersonService implements OnModuleInit {
 		let publicKey: MiUserPublickey | null = null;
 
 		//#region カスタム絵文字取得
-		const emojis = await this.apNoteService.extractEmojis(person.tag ?? [], host)
+		const emojis = await this.apNoteService.extractEmojis(this.limitEmojiTags(person.tag), host)
 			.then(_emojis => _emojis.map(emoji => emoji.name))
 			.catch(err => {
 				// Permanent error implies hidden or inaccessible, which is a normal thing.
@@ -626,7 +632,7 @@ export class ApPersonService implements OnModuleInit {
 		this.logger.info(`Updating the Person: ${person.id}`);
 
 		// カスタム絵文字取得
-		const emojis = await this.apNoteService.extractEmojis(person.tag ?? [], exist.host).catch(err => {
+		const emojis = await this.apNoteService.extractEmojis(this.limitEmojiTags(person.tag), exist.host).catch(err => {
 			// Permanent error implies hidden or inaccessible, which is a normal thing.
 			if (isRetryableError(err)) {
 				this.logger.error(`error occurred while fetching user emojis: ${renderInlineError(err)}`);
@@ -895,15 +901,36 @@ export class ApPersonService implements OnModuleInit {
 	}
 
 	@bindThis
+	private limitEmojiTags(tags: IObject | IObject[] | undefined): IObject[] {
+		const names = new Set<string>();
+		const result: IObject[] = [];
+		for (const tag of toArray(tags)) {
+			if (result.length >= MAX_USER_EMOJIS) break;
+			// extractEmojis と同じ検査を通るものだけを対象にする
+			if (!isEmoji(tag) || typeof tag.name !== 'string') continue;
+			const url = tag.icon.url;
+			if (typeof url !== 'string' || !checkHttps(url)) continue;
+			const name = tag.name.replaceAll(':', '');
+			if (names.has(name)) continue;
+			names.add(name);
+			result.push(tag);
+		}
+		return result;
+	}
+
+	@bindThis
 	// TODO: `attachments`が`IObject`だった場合、返り値が`[]`になるようだが構わないのか？
 	public analyzeAttachments(attachments: IObject | IObject[] | undefined): Field[] {
 		const fields: Field[] = [];
 
 		if (Array.isArray(attachments)) {
-			for (const attachment of attachments.filter(isPropertyValue)) {
+			for (const attachment of attachments) {
+				if (fields.length === MAX_REMOTE_PROFILE_FIELDS) break;
+				if (!isPropertyValue(attachment)) continue;
+
 				fields.push({
-					name: attachment.name,
-					value: this.mfmService.fromHtml(attachment.value),
+					name: sliceCodePoints(attachment.name, fieldNameSchema.maxLength),
+					value: sliceCodePoints(this.mfmService.fromHtml(sliceCodeUnits(attachment.value, MAX_REMOTE_PROFILE_FIELD_VALUE_HTML_LENGTH)), fieldValueSchema.maxLength),
 				});
 			}
 		}

@@ -10,6 +10,7 @@ import type { DriveFilesRepository, ChannelsRepository, MiDriveFile } from '@/mo
 import { ChannelEntityService } from '@/core/entities/ChannelEntityService.js';
 import { DI } from '@/di-symbols.js';
 import { RoleService } from '@/core/RoleService.js';
+import { MAX_CHANNEL_PINNED_NOTES } from '@/const.js';
 import { ApiError } from '../../error.js';
 
 export const meta = {
@@ -64,6 +65,7 @@ export const paramDef = {
 			items: {
 				type: 'string', format: 'misskey:id',
 			},
+			maxItems: MAX_CHANNEL_PINNED_NOTES,
 		},
 		color: { type: 'string', minLength: 1, maxLength: 16 },
 		isSensitive: { type: 'boolean', nullable: true },

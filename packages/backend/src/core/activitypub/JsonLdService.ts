@@ -52,6 +52,8 @@ export function isSigned<T extends Document>(doc: T): doc is Signed<T> {
 
 // RsaSignature2017 implementation is based on https://github.com/transmute-industries/RsaSignature2017
 
+const LD_SIGNATURE_CANONICALIZATION_TIMEOUT_MS = 5000;
+
 export class JsonLdError extends IdentifiableError {
 	constructor(id: string, message?: string) {
 		super(id, message);
@@ -73,6 +75,12 @@ export class JsonLdCacheOverflowError extends JsonLdError {
 export class JsonLdCacheFrozenError extends JsonLdError {
 	constructor() {
 		super('202c41fa-72d5-4e22-95af-94a8ac83346f', 'attempt to insert into frozen context cache');
+	}
+}
+
+export class JsonLdCanonicalizationTimeoutError extends JsonLdError {
+	constructor() {
+		super('8562cce7-8f40-4d38-9198-617015073251', 'LD signature canonicalization timed out');
 	}
 }
 
@@ -134,14 +142,21 @@ export class JsonLd {
 
 	@bindThis
 	public async verifyRsaSignature2017(data: Signed<Document>, publicKey: string): Promise<boolean> {
-		const toBeSigned = await this.createVerifyData(data, data.signature);
+		const signal = AbortSignal.timeout(LD_SIGNATURE_CANONICALIZATION_TIMEOUT_MS);
+		let toBeSigned: string;
+		try {
+			toBeSigned = await this.createVerifyData(data, data.signature, signal);
+		} catch (error) {
+			if (signal.aborted) throw new JsonLdCanonicalizationTimeoutError();
+			throw error;
+		}
 		const verifier = crypto.createVerify('sha256');
 		verifier.update(toBeSigned);
 		return verifier.verify(publicKey, data.signature.signatureValue, 'base64');
 	}
 
 	@bindThis
-	public async createVerifyData<T extends Document>(data: T, options: Partial<Signature>): Promise<string> {
+	public async createVerifyData<T extends Document>(data: T, options: Partial<Signature>, signal?: AbortSignal): Promise<string> {
 		const transformedOptions = {
 			...options,
 			'@context': 'https://w3id.org/identity/v1',
@@ -149,11 +164,11 @@ export class JsonLd {
 		delete transformedOptions['type'];
 		delete transformedOptions['id'];
 		delete transformedOptions['signatureValue'];
-		const canonizedOptions = await this.normalize(transformedOptions);
+		const canonizedOptions = await this.normalize(transformedOptions, signal);
 		const optionsHash = this.sha256(canonizedOptions.toString());
 		const transformedData = { ...data } as T & { signature?: unknown };
 		delete transformedData['signature'];
-		const cannonidedData = await this.normalize(transformedData);
+		const cannonidedData = await this.normalize(transformedData, signal);
 		this.logger.debug('cannonidedData', cannonidedData);
 		const documentHash = this.sha256(cannonidedData.toString());
 		const verifyData = `${optionsHash}${documentHash}`;
@@ -172,11 +187,15 @@ export class JsonLd {
 	}
 
 	@bindThis
-	public async normalize(data: Document): Promise<string> {
+	public async normalize(data: Document, signal?: AbortSignal): Promise<string> {
+		signal?.throwIfAborted();
 		const customLoader = this.getLoader();
-		return await (await import('jsonld')).default.normalize(data, {
+		const normalized = await (await import('jsonld')).default.normalize(data, {
 			documentLoader: customLoader,
+			canonizeOptions: { signal },
 		});
+		signal?.throwIfAborted();
+		return normalized;
 	}
 
 	@bindThis
