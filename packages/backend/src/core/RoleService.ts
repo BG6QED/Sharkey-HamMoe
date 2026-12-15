@@ -161,7 +161,7 @@ const DefaultPoliciesSchema: JSONSchemaType<RolePolicies> = {
 		noteEachClipsLimit: { type: 'integer', minimum: 0 },
 		userListLimit: { type: 'integer', minimum: 0 },
 		userEachUserListsLimit: { type: 'integer', minimum: 0 },
-		rateLimitFactor: { type: 'number', minimum: 0.01 },
+		rateLimitFactor: { type: 'number', minimum: 0 },
 		canImportNotes: { type: 'boolean' },
 		avatarDecorationLimit: { type: 'integer', minimum: 0 },
 		canImportAntennas: { type: 'boolean' },
