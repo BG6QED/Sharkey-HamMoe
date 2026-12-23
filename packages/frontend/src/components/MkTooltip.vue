@@ -55,8 +55,13 @@ if (!props.showing) emit('closed');
 const el = useTemplateRef('el');
 const zIndex = os.claimZIndex('high');
 
-function setPosition() {
-	if (el.value == null) return;
+function setPosition(): boolean {
+	if (el.value == null) return true;
+	// 锚点已被移出 DOM 时自行关闭，否则会卡在左上角（锚点 rect 归零）
+	if (props.targetElement != null && !props.targetElement.isConnected) {
+		emit('closed');
+		return false;
+	}
 	const data = calcPopupPosition(el.value, {
 		anchorElement: props.targetElement,
 		direction: props.direction,
@@ -69,25 +74,26 @@ function setPosition() {
 	el.value.style.transformOrigin = data.transformOrigin;
 	el.value.style.left = data.left + 'px';
 	el.value.style.top = data.top + 'px';
+	return true;
 }
 
-let loopHandler;
+let loopHandler: number | null = null;
 
 onMounted(() => {
 	nextTick(() => {
-		setPosition();
+		if (!setPosition()) return;
 
 		const loop = () => {
-			setPosition();
+			if (!setPosition()) return;
 			loopHandler = window.requestAnimationFrame(loop);
 		};
 
-		loop();
+		loopHandler = window.requestAnimationFrame(loop);
 	});
 });
 
 onUnmounted(() => {
-	window.cancelAnimationFrame(loopHandler);
+	if (loopHandler != null) window.cancelAnimationFrame(loopHandler);
 });
 </script>
 
